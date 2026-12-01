@@ -42,7 +42,7 @@ public static class ProjectSetup
         SetupUtil.EnableXRLoader(BuildTargetGroup.Android, "UnityEngine.XR.ARCore.ARCoreLoader");
         SetupUtil.EnableXRLoader(BuildTargetGroup.iOS, "UnityEngine.XR.ARKit.ARKitLoader");
         SetupUtil.UseInputSystemOnly();
-        SetupUtil.AlwaysIncludeShaders("Standard", "Unlit/Color");
+        UrpSetup.Configure();
         CreateScene();
         AssetDatabase.SaveAssets();
         Debug.Log("[Setup] AR Circuit Builder configured");
@@ -70,6 +70,7 @@ public static class ProjectSetup
         var light = new GameObject("Directional Light").AddComponent<Light>();
         light.type = LightType.Directional;
         light.transform.rotation = Quaternion.Euler(50, -30, 0);
+        light.shadows = LightShadows.Soft;
 
         new GameObject("AR Session", typeof(ARSession), typeof(ARInputManager));
 
@@ -108,13 +109,9 @@ public static class ProjectSetup
     static GameObject CreatePlanePrefab()
     {
         System.IO.Directory.CreateDirectory("Assets/Materials");
-        var mat = new Material(Shader.Find("Standard")) { color = new Color(0.3f, 0.8f, 1f, 0.25f) };
-        mat.SetFloat("_Mode", 3);
-        mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-        mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-        mat.SetInt("_ZWrite", 0);
-        mat.EnableKeyword("_ALPHABLEND_ON");
-        mat.renderQueue = 3000;
+        var mat = new Material(Shader.Find("CB/Glow"));
+        mat.SetColor("_BaseColor", new Color(0.3f, 0.8f, 1f, 0.25f));
+        AssetDatabase.DeleteAsset("Assets/Materials/ARPlane.mat");
         AssetDatabase.CreateAsset(mat, "Assets/Materials/ARPlane.mat");
 
         var go = new GameObject("AR Plane", typeof(ARPlane), typeof(ARPlaneMeshVisualizer), typeof(MeshFilter), typeof(MeshRenderer));

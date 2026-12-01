@@ -30,9 +30,24 @@ namespace CircuitBuilder.Gameplay
         readonly List<ARRaycastHit> arHits = new();
         readonly List<RaycastResult> uiHits = new();
         Font font;
+        bool desktop;
+        CanvasScaler scaler;
+        GameObject table;
 
         static readonly Color Accent = new(0.15f, 0.55f, 0.95f);
-        static readonly Color PanelColor = new(0.05f, 0.07f, 0.1f, 0.82f);
+        static readonly Color PanelColor = new(0.06f, 0.08f, 0.12f, 0.86f);
+        static readonly Color ButtonColor = new(0.16f, 0.19f, 0.25f, 0.95f);
+
+        static Color PartColor(Tool t) => t switch
+        {
+            Tool.Wire => new Color(0.4f, 0.7f, 1f),
+            Tool.Battery => new Color(1f, 0.7f, 0.25f),
+            Tool.Bulb => new Color(1f, 0.9f, 0.5f),
+            Tool.Led => new Color(1f, 0.4f, 0.35f),
+            Tool.Resistor => new Color(0.85f, 0.75f, 0.55f),
+            Tool.Switch => new Color(0.6f, 0.9f, 0.6f),
+            _ => new Color(0.9f, 0.5f, 0.5f),
+        };
 
         void Start()
         {
@@ -40,6 +55,9 @@ namespace CircuitBuilder.Gameplay
             raycaster = FindAnyObjectByType<ARRaycastManager>();
             planeManager = FindAnyObjectByType<ARPlaneManager>();
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            desktop = Application.isEditor || !Application.isMobilePlatform;
+            SetupLighting();
+            PostFx.Create(!desktop);
 
             var boardGo = new GameObject("CircuitBoard");
             board = boardGo.AddComponent<CircuitBoard>();
@@ -50,7 +68,7 @@ namespace CircuitBuilder.Gameplay
             BuildUI();
             LoadLevel(0);
 
-            if (!ArAvailable()) Invoke(nameof(PlaceInFrontOfCamera), 0.5f);
+            if (desktop) Invoke(nameof(PlaceInFrontOfCamera), 0.5f);
         }
 
         static bool ArAvailable() =>
@@ -58,6 +76,7 @@ namespace CircuitBuilder.Gameplay
 
         void Update()
         {
+            if (scaler) scaler.matchWidthOrHeight = Screen.width > Screen.height ? 1f : 0f;
             var pointer = Pointer.current;
             if (pointer == null || !pointer.press.wasPressedThisFrame) return;
             Vector2 pos = pointer.position.ReadValue();
@@ -87,10 +106,10 @@ namespace CircuitBuilder.Gameplay
         void PlaceInFrontOfCamera()
         {
             if (boardPlaced) return;
-            if (!ArAvailable() && cam.transform.parent) cam.transform.parent.rotation = Quaternion.Euler(34f, 0, 0);
+            if (!ArAvailable() && cam.transform.parent) cam.transform.parent.rotation = Quaternion.Euler(Screen.width > Screen.height ? 38f : 33f, 0, 0);
             var flatForward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
             if (flatForward.sqrMagnitude < 0.01f) flatForward = Vector3.forward;
-            PlaceBoard(cam.transform.position + flatForward * 0.45f + Vector3.down * 0.3f);
+            PlaceBoard(cam.transform.position + flatForward * (Screen.width > Screen.height ? 0.36f : 0.47f) + Vector3.down * 0.3f);
         }
 
         void PlaceBoard(Vector3 position)
@@ -100,8 +119,53 @@ namespace CircuitBuilder.Gameplay
             board.transform.rotation = toBoard.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(toBoard) : Quaternion.identity;
             board.gameObject.SetActive(true);
             boardPlaced = true;
+            if (desktop) BuildDesk();
             SetPlanesVisible(false);
             UpdateStatus();
+        }
+
+        void SetupLighting()
+        {
+            var sun = FindAnyObjectByType<Light>();
+            if (sun)
+            {
+                sun.shadows = LightShadows.Soft;
+                sun.shadowStrength = desktop ? 0.75f : 0.5f;
+                sun.intensity = 1.15f;
+                sun.color = new Color(1f, 0.96f, 0.9f);
+            }
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.55f, 0.6f, 0.7f);
+            RenderSettings.ambientEquatorColor = new Color(0.4f, 0.38f, 0.36f);
+            RenderSettings.ambientGroundColor = new Color(0.2f, 0.18f, 0.16f);
+            if (desktop) cam.backgroundColor = new Color(0.07f, 0.08f, 0.11f);
+        }
+
+        /// <summary>Desktop stand-in for a real table: a wooden desk under the board.</summary>
+        void BuildDesk()
+        {
+            if (table == null)
+            {
+                table = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                table.name = "Desk";
+                Destroy(table.GetComponent<Collider>());
+                const int w = 512;
+                var tex = new Texture2D(w, w, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
+                var px = new Color32[w * w];
+                for (int y = 0; y < w; y++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        float grain = Mathf.PerlinNoise(x * 0.004f, y * 0.08f) * 0.6f + Mathf.PerlinNoise(x * 0.02f, y * 0.5f) * 0.25f;
+                        float ring = Mathf.Sin(grain * 40f) * 0.5f + 0.5f;
+                        px[y * w + x] = Color.Lerp(new Color(0.42f, 0.25f, 0.14f), new Color(0.62f, 0.4f, 0.24f), ring * 0.6f + grain * 0.4f);
+                    }
+                tex.SetPixels32(px); tex.Apply(true);
+                var mat = Materials.Textured(tex, 0.35f);
+                mat.mainTextureScale = new Vector2(2, 2);
+                table.GetComponent<Renderer>().sharedMaterial = mat;
+                table.transform.localScale = new Vector3(2.4f, 0.04f, 1.6f);
+            }
+            table.transform.SetPositionAndRotation(board.transform.position + Vector3.down * 0.031f + board.transform.forward * 0.3f, board.transform.rotation);
         }
 
         void SetPlanesVisible(bool visible)
@@ -188,13 +252,17 @@ namespace CircuitBuilder.Gameplay
 
             var canvasGo = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080, 1920);
             scaler.matchWidthOrHeight = 0.5f;
             var root = canvasGo.GetComponent<RectTransform>();
 
-            var top = Panel(root, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -330), new Vector2(0, -40));
+            var top = Panel(root, new Vector2(0, 1), new Vector2(1, 1), new Vector2(24, -340), new Vector2(-24, -40));
+            var accentBar = new GameObject("Accent", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            accentBar.rectTransform.SetParent(top, false);
+            SetAnchors(accentBar.rectTransform, new Vector2(0, 0.15f), new Vector2(0, 0.85f), new Vector2(10, 0), new Vector2(18, 0));
+            accentBar.sprite = UiKit.Rounded; accentBar.type = Image.Type.Sliced; accentBar.pixelsPerUnitMultiplier = 6; accentBar.color = Accent; accentBar.raycastTarget = false;
             titleText = Label(top, 54, FontStyle.Bold, TextAnchor.UpperLeft, new Vector2(0, 0.62f), Vector2.one);
             goalText = Label(top, 38, FontStyle.Normal, TextAnchor.UpperLeft, Vector2.zero, new Vector2(1, 0.64f));
 
@@ -202,7 +270,7 @@ namespace CircuitBuilder.Gameplay
             readoutText = Label(readoutPanel.transform, 36, FontStyle.Normal, TextAnchor.UpperLeft, Vector2.zero, Vector2.one);
             readoutPanel.SetActive(false);
 
-            var status = Panel(root, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 330), new Vector2(0, 430));
+            var status = Panel(root, new Vector2(0, 0), new Vector2(1, 0), new Vector2(24, 330), new Vector2(-24, 430));
             statusText = Label(status, 34, FontStyle.Normal, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
 
             var actions = new GameObject("Actions", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
@@ -238,6 +306,13 @@ namespace CircuitBuilder.Gameplay
                 var captured = t;
                 var b = Button(paletteRow, PartCatalog.Label(t), () => SelectTool(captured));
                 paletteImages[t] = b.GetComponent<Image>();
+                var label = b.GetComponentInChildren<Text>().rectTransform;
+                SetAnchors(label, Vector2.zero, new Vector2(1, 0.38f), new Vector2(6, 8), new Vector2(-6, 0));
+                var icon = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                icon.rectTransform.SetParent(b.transform, false);
+                SetAnchors(icon.rectTransform, new Vector2(0.15f, 0.38f), new Vector2(0.85f, 0.95f), Vector2.zero, Vector2.zero);
+                icon.sprite = UiKit.Icon(t); icon.preserveAspect = true; icon.raycastTarget = false;
+                icon.color = PartColor(t);
             }
             SelectTool(tools.Length > 0 ? tools[0] : Tool.Wire);
         }
@@ -245,7 +320,11 @@ namespace CircuitBuilder.Gameplay
         void SelectTool(Tool t)
         {
             tool = t;
-            foreach (var kv in paletteImages) kv.Value.color = kv.Key == t ? Accent : new Color(0.2f, 0.22f, 0.26f, 0.95f);
+            foreach (var kv in paletteImages)
+            {
+                kv.Value.color = kv.Key == t ? Accent : ButtonColor;
+                kv.Value.transform.localScale = Vector3.one * (kv.Key == t ? 1.06f : 1f);
+            }
             UpdateStatus();
         }
 
@@ -269,7 +348,8 @@ namespace CircuitBuilder.Gameplay
             var rt = go.GetComponent<RectTransform>();
             rt.SetParent(parent, false);
             SetAnchors(rt, min, max, offMin, offMax);
-            go.GetComponent<Image>().color = PanelColor;
+            var img = go.GetComponent<Image>();
+            img.sprite = UiKit.Rounded; img.type = Image.Type.Sliced; img.color = PanelColor;
             return rt;
         }
 
@@ -287,6 +367,9 @@ namespace CircuitBuilder.Gameplay
             text.color = Color.white;
             text.supportRichText = true;
             text.raycastTarget = false;
+            var shadow = go.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0, 0, 0, 0.5f);
+            shadow.effectDistance = new Vector2(2, -2);
             return text;
         }
 
@@ -294,8 +377,10 @@ namespace CircuitBuilder.Gameplay
         {
             var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
-            go.GetComponent<Image>().color = new Color(0.2f, 0.22f, 0.26f, 0.95f);
+            var img = go.GetComponent<Image>();
+            img.sprite = UiKit.Rounded; img.type = Image.Type.Sliced; img.color = ButtonColor;
             var button = go.GetComponent<Button>();
+            var colors = button.colors; colors.pressedColor = new Color(0.8f, 0.8f, 0.8f); button.colors = colors;
             button.onClick.AddListener(onClick);
             var text = Label(go.transform, 34, FontStyle.Bold, TextAnchor.MiddleCenter, Vector2.zero, Vector2.one);
             text.text = label;
