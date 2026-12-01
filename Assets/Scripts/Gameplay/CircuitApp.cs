@@ -87,6 +87,7 @@ namespace CircuitBuilder.Gameplay
         void PlaceInFrontOfCamera()
         {
             if (boardPlaced) return;
+            if (!ArAvailable() && cam.transform.parent) cam.transform.parent.rotation = Quaternion.Euler(34f, 0, 0);
             var flatForward = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
             if (flatForward.sqrMagnitude < 0.01f) flatForward = Vector3.forward;
             PlaceBoard(cam.transform.position + flatForward * 0.45f + Vector3.down * 0.3f);
