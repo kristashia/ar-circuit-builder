@@ -121,6 +121,23 @@ public static class ProjectSetup
         return prefab;
     }
 
+    // Web build for playing in a browser (desktop preview mode with a virtual desk; AR needs the phone apps).
+    // Gzip with decompression fallback works on any static host without special server settings.
+    static bool BuildWebPlayer()
+    {
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+        PlayerSettings.WebGL.decompressionFallback = true;
+        PlayerSettings.WebGL.dataCaching = true;
+        PlayerSettings.WebGL.nameFilesAsHashes = false;
+        PlayerSettings.WebGL.template = "APPLICATION:Default";
+        PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.None;
+        PlayerSettings.runInBackground = false;
+        return SetupUtil.Build(ScenePath, "Builds/Web/ARCircuitBuilder", BuildTarget.WebGL, BuildTargetGroup.WebGL);
+    }
+
+    [MenuItem("Circuit Builder/Build Web (browser)")]
+    public static void BuildWeb() => SetupUtil.Finish(BuildWebPlayer());
+
     [MenuItem("Circuit Builder/Build Android APK")]
     public static void BuildAndroid() =>
         SetupUtil.Finish(SetupUtil.Build(ScenePath, "Builds/Android/ARCircuitBuilder.apk", BuildTarget.Android, BuildTargetGroup.Android));
