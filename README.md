@@ -53,3 +53,11 @@ dotnet run --project Tests/CircuitSolverTests
 | `Assets/Scripts/Gameplay` | Board, parts, levels and app flow |
 | `Assets/Editor` | Project setup and build menu |
 | `Tests/CircuitSolverTests` | Solver tests |
+
+## Play in a web browser
+
+The web version runs the desktop preview (a virtual desk instead of the camera), since browsers can't do AR here. Use the phone apps for real AR.
+
+1. In Unity Hub, add the **Web Build Support** module to this Unity version (Installs, the gear icon, Add modules).
+2. Open the project and choose **Circuit Builder > Build Web (browser)**. The build goes to `Builds/Web/ARCircuitBuilder`.
+3. Upload that folder to any static host: GitHub Pages, itch.io (zip the folder and mark it as playable in the browser) or a plain web server. Open `index.html` through the host, not from your computer, because browsers block the game files when opened as a local file.

@@ -55,7 +55,7 @@ namespace CircuitBuilder.Gameplay
             raycaster = FindAnyObjectByType<ARRaycastManager>();
             planeManager = FindAnyObjectByType<ARPlaneManager>();
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            desktop = Application.isEditor || !Application.isMobilePlatform;
+            desktop = Application.isEditor || !Application.isMobilePlatform || Application.platform == RuntimePlatform.WebGLPlayer;
             SetupLighting();
             PostFx.Create(!desktop);
 
