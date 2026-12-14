@@ -43,6 +43,6 @@ namespace CircuitBuilder.Gameplay
             _ => 0,
         };
 
-        public static string FormatOhms(double r) => r >= 1000 ? $"{r / 1000:0.#} kΩ" : $"{r:0} Ω";
+        public static string FormatOhms(double r) => $"{r:0} ohms";
     }
 }

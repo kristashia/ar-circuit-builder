@@ -23,7 +23,7 @@ namespace CircuitBuilder.Gameplay
             {
                 Title = "1. First Light",
                 Goal = "Connect a battery and a bulb in a closed loop so the bulb lights up.",
-                Lesson = "Current only flows around a CLOSED loop. It leaves the + terminal, does work in the bulb, and returns to −.",
+                Lesson = "Current only flows around a CLOSED loop. It leaves the + terminal, does work in the bulb, and returns to the - terminal.",
                 Palette = new[] { Tool.Battery, Tool.Wire, Tool.Bulb, Tool.Erase },
                 IsComplete = b => b.Parts.Any(p => BulbLit(p.Element)),
             },
@@ -42,7 +42,7 @@ namespace CircuitBuilder.Gameplay
             {
                 Title = "3. Protect the LED",
                 Goal = "Light an LED without burning it out (keep it under 40 mA). Tap a resistor to change its value; tap an LED to flip it.",
-                Lesson = "Ohm's law: I = (V_battery − V_LED) / R. With 9V and a 2V LED, 220 Ω gives about 32 mA. An LED only conducts one way (anode → cathode).",
+                Lesson = "Ohm's law: I = (V_battery - V_LED) / R. With 9V and a 2V LED, 220 ohms gives about 32 mA. An LED only conducts one way (from anode to cathode).",
                 Palette = new[] { Tool.Battery, Tool.Wire, Tool.Led, Tool.Resistor, Tool.Erase },
                 IsComplete = b => b.Parts.Any(p => p.Element.Kind == ElementKind.Led && !p.Burnt && p.Element.LedOn &&
                                                    p.Element.Current > 0.005 && p.Element.Current <= PartCatalog.LedMaxCurrent),
@@ -59,7 +59,7 @@ namespace CircuitBuilder.Gameplay
             {
                 Title = "5. Voltage Divider",
                 Goal = "Use two resistors in series so one of them has between 2.5 V and 3.5 V across it.",
-                Lesson = "Series resistors split the voltage in proportion to their resistance: V₁ = V × R₁ / (R₁ + R₂). This is how sensors and volume knobs work.",
+                Lesson = "Series resistors split the voltage in proportion to their resistance: V1 = V × R1 / (R1 + R2). This is how sensors and volume knobs work.",
                 Palette = new[] { Tool.Battery, Tool.Wire, Tool.Resistor, Tool.Erase },
                 IsComplete = b =>
                 {

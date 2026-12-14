@@ -132,7 +132,7 @@ namespace CircuitBuilder.Gameplay
                     Lead(body * 0.5f, half, 0.003f);
                     Label("+", new Vector3(0, 2 * r + 0.0025f, -body * 0.36f), new Color(1f, 0.95f, 0.85f), 0.0018f);
                     Label($"{Element.Value:0}V", new Vector3(0, 2 * r + 0.0025f, body * 0.08f), new Color(1f, 0.75f, 0.2f), 0.0016f);
-                    Label("−", new Vector3(0, 2 * r + 0.0025f, body * 0.4f), new Color(0.7f, 0.85f, 1f), 0.0018f);
+                    Label("-", new Vector3(0, 2 * r + 0.0025f, body * 0.4f), new Color(0.7f, 0.85f, 1f), 0.0018f);
                     break;
                 }
                 case ElementKind.Switch:

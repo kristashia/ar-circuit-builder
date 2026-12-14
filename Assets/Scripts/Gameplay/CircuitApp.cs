@@ -211,13 +211,13 @@ namespace CircuitBuilder.Gameplay
 
         void UpdateStatus()
         {
-            if (!boardPlaced) { statusText.text = ArAvailable() ? "Move your phone to find a table, then tap it to place the board" : "Loading…"; return; }
+            if (!boardPlaced) { statusText.text = ArAvailable() ? "Move your phone to find a table, then tap it to place the board" : "Loading..."; return; }
             var r = board.LastResult;
             int burnt = 0;
             foreach (var p in board.Parts) if (p.Burnt) burnt++;
-            statusText.text = r.ShortCircuit ? "<color=#ff5555>⚠ Short circuit! The battery is shorted by a wire.</color>"
-                : burnt > 0 ? "<color=#ffaa33>An LED burnt out — too much current! Erase it or add resistance.</color>"
-                : $"Tool: {PartCatalog.Label(tool)}  •  Tap a slot between two dots";
+            statusText.text = r.ShortCircuit ? "<color=#ff5555>Short circuit! The battery is shorted by a wire.</color>"
+                : burnt > 0 ? "<color=#ffaa33>An LED burnt out: too much current! Erase it or add resistance.</color>"
+                : $"Tool: {PartCatalog.Label(tool)}  ·  Tap a slot between two dots";
         }
 
         void UpdateReadout()
@@ -294,7 +294,7 @@ namespace CircuitBuilder.Gameplay
             SetAnchors(lessonButtons, Vector2.zero, new Vector2(1, 0.26f), Vector2.zero, Vector2.zero);
             ConfigureRow(lessonButtons.GetComponent<HorizontalLayoutGroup>());
             Button(lessonButtons, "Keep building", () => lessonPanel.SetActive(false));
-            nextButton = Button(lessonButtons, "Next level ▶", () => LoadLevel(levelIndex + 1)).gameObject;
+            nextButton = Button(lessonButtons, "Next level", () => LoadLevel(levelIndex + 1)).gameObject;
         }
 
         void BuildPalette(Tool[] tools)
